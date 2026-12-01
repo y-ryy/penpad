@@ -41,7 +41,7 @@ Notes:
 | 7 丢失 | 1000 | 2696 |
 ```
 
-Cells support inline `$LaTeX$` and auto-size columns proportionally.
+Cells support inline `$LaTeX$` and auto-size columns proportionally. For wide multi-column tables (e.g. 16–24 column pipeline/schedule grids), keep the first column header and row labels concise (1–2 characters like `段`, `S1`, `指令`) so narrow cells stay crisp without overflow warnings.
 
 ## Hand-Drawn Diagram Code Blocks
 
@@ -66,7 +66,7 @@ d -> e [nih]
 ```
 ````
 
-Each node gets a compact hand-drawn circle (`r = 20`) with an optically centered label; `[label]` or `: label` annotates the arrows. Layout is a left-to-right layered DAG: use concise 1–2 character node codes (e.g. `S1`, `A`, `e`), ideally ≤ 6–7 horizontal layers and 1–4 nodes per layer.
+Each node gets a compact hand-drawn circle (`r = 16`, `row_gap = 64`, `col_step <= 165`, horizontally centered) with an optically centered label; `[label]` or `: label` annotates the arrows. Optional sizing directives can be placed on their own lines inside the block: `scale: 0.85`, `r: 14`, `row_gap: 52`, `col_step: 135`. Layout is a left-to-right layered DAG: use concise 1–2 character node codes (e.g. `S1`, `A`, `e`), ideally ≤ 6–7 horizontal layers and 1–4 nodes per layer.
 
 ### Digital Waveform (```` ```wave ````)
 

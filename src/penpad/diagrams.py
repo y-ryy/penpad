@@ -190,16 +190,21 @@ def render_sequence(nb, src: str, inline_fn=None, color: str = "black") -> None:
 
 
 # ------------------------------------------------------------------ Directed Graph (```graph)
+_GRAPH_OPT_RE = re.compile(r"^(r|radius|row_gap|col_step|scale)\s*:\s*([+-]?(?:\d+\.?\d*|\.\d+))\s*$", re.IGNORECASE)
+
+
 def render_graph(nb, src: str, color: str = "black", edge_color: str = "navy", label_color: str = "red") -> None:
     """Render a hand-drawn circled-node directed graph.
 
     Supports chained/multi-source syntax such as:
         a, b -> c -> e [nih]
         d -> e [nih]
-    or ``a -> c: label``.
+    or ``a -> c: label``. Optional sizing directives (one per line):
+    ``scale: 0.9``, ``r: 14``, ``row_gap: 52``, ``col_step: 135``.
     """
     nodes_order: list[str] = []
     edges: list[tuple[str, str, str]] = []
+    opts: dict[str, float] = {}
 
     def add_node(name: str):
         if name not in nodes_order:
@@ -209,6 +214,13 @@ def render_graph(nb, src: str, color: str = "black", edge_color: str = "navy", l
         for stmt in raw.split(";"):
             ln = stmt.strip()
             if not ln or ln.startswith("#") or ln.startswith("//"):
+                continue
+            m_opt = _GRAPH_OPT_RE.match(ln)
+            if m_opt:
+                key = m_opt.group(1).lower()
+                val = float(m_opt.group(2))
+                if val > 0:
+                    opts["r" if key == "radius" else key] = val
                 continue
             label = ""
             m_br = re.search(r"\[([^\]]+)\]\s*$", ln)
@@ -255,28 +267,37 @@ def render_graph(nb, src: str, color: str = "black", edge_color: str = "navy", l
         layers[rank[n]].append(n)
 
     max_layer_sz = max(len(ly) for ly in layers)
-    r = 20.0
+    user_scale = opts.get("scale", 1.0)
+    r = opts.get("r", 16.0 * user_scale)
+    scale = r / 20.0
     max_w = nb.W - 2 * nb.M
-    row_gap = 104.0
-    total_h = max(120.0, max_layer_sz * row_gap + 24.0)
+    row_gap = opts.get("row_gap", 64.0 * user_scale)
+    target_col = opts.get("col_step", 165.0 * user_scale)
+    margin_x = r + 24.0
+    col_step = min(target_col, max(2.5 * r, (max_w - 2.0 * margin_x) / max(1, max_rank))) if max_rank > 0 else 0.0
+    graph_w = max_rank * col_step
+    total_h = max(r * 2.8, (max_layer_sz - 1) * row_gap + 2.0 * r + 24.0)
+    lw = max(1.25, 2.0 * scale)
+    edge_lw = max(1.2, 1.7 * scale)
+    head = max(7.0, 11.0 * scale)
+    pad = r + max(3.5, 5.0 * scale)
 
     def _draw(nb_ref, x0, y0):
-        pad_x = 85.0
-        col_step = (max_w - 2 * pad_x) / max(1, max_rank) if max_rank > 0 else 0.0
+        x_start = x0 + (max_w - graph_w) * 0.5
         pos: dict[str, tuple[float, float]] = {}
         for li, ly in enumerate(layers):
-            cx = x0 + (max_w * 0.5 if max_rank == 0 else pad_x + li * col_step)
+            cx = x0 + max_w * 0.5 if max_rank == 0 else x_start + li * col_step
             span_y = (len(ly) - 1) * row_gap
             y_start = y0 + (total_h - span_y) * 0.5
             for idx, name in enumerate(ly):
                 pos[name] = (cx, y_start + idx * row_gap)
 
         for name, (cx, cy) in pos.items():
-            nb_ref.circle(cx, cy, r, color=color, width=2.0)
+            nb_ref.circle(cx, cy, r, color=color, width=lw)
             if len(name) == 1:
-                sz = nb_ref.size * (1.35 if name in "bdhklft" else 1.72)
+                sz = nb_ref.size * (1.15 if name in "bdhklft" else 1.28) * scale
             else:
-                sz = nb_ref.size * max(0.65, min(1.0, 2.0 / len(name)))
+                sz = nb_ref.size * max(0.65, min(0.96, 2.0 / len(name))) * scale
             _write_centered(nb_ref, cx, cy, name, size=sz, color=color)
 
         for idx, (u, v, lbl) in enumerate(edges):
@@ -287,17 +308,17 @@ def render_graph(nb, src: str, color: str = "black", edge_color: str = "navy", l
             if L < 1e-3:
                 continue
             ux, uy = dx / L, dy / L
-            pad = r + 5.0
             sx, sy = x1 + ux * pad, y1 + uy * pad
             ex, ey = x2 - ux * pad, y2 - uy * pad
-            nb_ref.arrow(sx, sy, ex, ey, color=edge_color, head=11)
+            nb_ref.arrow(sx, sy, ex, ey, color=edge_color, width=edge_lw, head=head)
             if lbl:
                 # Place upper-sloping or top edges above, downward-rising bottom edges below
                 side = -1 if y1 > y2 + 10 else 1
                 nx, ny = uy * side, -ux * side
-                mx = 0.5 * (sx + ex) + nx * 19.0
-                my = 0.5 * (sy + ey) + ny * 19.0
-                nb_ref.write(mx, my + 6.0, escape_text(lbl), size=nb_ref.size * 0.92,
+                lbl_off = max(13.0, 16.0 * scale)
+                mx = 0.5 * (sx + ex) + nx * lbl_off
+                my = 0.5 * (sy + ey) + ny * lbl_off
+                nb_ref.write(mx, my + 5.0 * scale, escape_text(lbl), size=nb_ref.size * 0.85 * scale,
                              color=label_color, anchor="middle")
 
     nb.figure(total_h, _draw)

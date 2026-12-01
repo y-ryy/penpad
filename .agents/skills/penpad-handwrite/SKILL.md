@@ -33,10 +33,10 @@ Turn problems or study material into realistic handwritten vector PDF pages thro
      Then inspect the exported PNG pages directly. (If `--find` returns 0 matches on a scanned PDF, retry with `--pages 1-5`.)
 2. **Write a clean Markdown draft** inside the workspace (e.g., `./<topic>/draft.md`) following [syntax.md](./references/syntax.md):
    - **Default to pure black ink**: do not add `{red}` / colored line tags unless the user explicitly requests multi-color notes.
-   - Use `## 题号` / `### 小节` for headings; **never** use unsupported Markdown syntax (`**bold**`, `*italic*`, `` `code` ``, generic ```` ``` ```` code blocks, or unescaped `$`) — penpad renders them literally.
-   - Use `$...$` for inline math, `$$ ... $$` for display equations, `$$! ... $$` for boxed conclusions.
-   - Use `① ② ③` for sub-steps (rendered as hand-circled writer digits up to `⑳`), `- ` for hand-drawn bullet dots. In `compact` mode, **do not insert blank lines** between consecutive `①②③` or `- ` items inside the same problem; only add blank lines between problems or around diagrams/tables.
-   - Use native Markdown pipe tables (`| 列1 | 列2 |`) for tables — never write Python coordinate scripts unless a bespoke figure is needed.
+   - **Direct problem-number start (no extra wrapper titles)**: for homework/problem sets, start directly from `## 题号` without adding a document-level `# Title` or chapter summary headings (only add `# Title` / chapter headings when the user explicitly requests them or for study notes). **Never** use unsupported Markdown syntax (`**bold**`, `*italic*`, `` `code` ``, generic ```` ``` ```` code blocks, or unescaped `$`) — penpad renders them literally.
+   - **Plain equations without boxes by default**: use `$...$` for inline math and `$$ ... $$` for display equations; **do not** use boxed `$$! ... $$` conclusions unless the user explicitly asks for boxed answers.
+   - **No bullet-dot markers (`- `) by default**: use `① ② ③` for sub-steps (rendered as hand-circled writer digits up to `⑳`), or plain text lines (without `- ` / `* ` unordered list markers — penpad renders `- ` as ink dots `•`; only use `- ` if the user explicitly asks for bulleted lists). In `compact` mode, **do not insert blank lines** between consecutive `①②③` or sub-item lines inside the same problem; only add blank lines between problems or around diagrams/tables.
+   - Use native Markdown pipe tables (`| 列1 | 列2 |`) for tables — never write Python coordinate scripts unless a bespoke figure is needed. For wide multi-column tables (e.g. 16–24 column spacetime schedules), keep the first column header and row labels concise (1–2 characters such as `段`, `S1`, `指令`) to avoid narrow-cell overflow warnings.
    - Use fenced diagram blocks (```` ```seq ````, ```` ```graph ````, ```` ```wave ````) for sequence diagrams, circled-node graphs, and digital waveforms.
 3. **Pause and present the draft** to the user for review (unless the user explicitly asked to render directly without review).
 
@@ -47,6 +47,7 @@ Turn problems or study material into realistic handwritten vector PDF pages thro
    python3 <skill_dir>/scripts/render.py <draft.md> -o <output.pdf> --preview
    ```
    - **Color rule**: always use pure black ink by default (`--preset hw-black`, already set in [config.json](./config.json)). Only switch to `notes-color` / `mix-color` when the user explicitly asks for colored notes.
+   - **Footer rule**: omit `--footer` by default (no footer text or page numbers). Only pass `--footer "..."` when the user explicitly requests a page footer.
    Useful flags:
    - `--preset hw-black|notes-color|mix-black|mix-color` (default from [config.json](./config.json): `hw-black`)
    - `--density compact|normal|spacious`
@@ -54,7 +55,7 @@ Turn problems or study material into realistic handwritten vector PDF pages thro
    - `--seed 88` (change seed if any localized glyph collision appears)
    - `--stroke-offset off|default|strong`
    - `--cjk-font /path/to/font.ttf`
-   - `--footer "课程笔记"`
+   - `--footer "课程笔记"` *(off by default; only pass when explicitly requested)*
    - `--preview-dir /tmp/penpad_work/previews` (optional: keep preview PNGs out of workspace if only `.md` + `.pdf` should remain)
 2. **Visually inspect every generated preview PNG** before reporting done. Check:
    - **No orphan splits**: a multi-line problem/paragraph must not leave only 1–2 lines at the bottom of a page (enforced automatically via `min_orphan_lines=3`; add `---` only if manual page grouping is cleaner).

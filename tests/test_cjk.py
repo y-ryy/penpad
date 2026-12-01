@@ -261,3 +261,23 @@ def test_cli_cjk_font_and_monochrome_flags(tmp_path, capsys):
     assert rc == 0
     assert out_pdf.exists()
     assert capsys.readouterr().err == ""
+
+
+def test_graph_compact_default_and_size_directives():
+    """Default ```graph uses compact centered Option-C sizing and honors scale/r/row_gap/col_step."""
+    base_md = "```graph\n1 -> 2 -> 3a, 3b\n3a -> 4a, 4b\n3b -> 4c, 4d\n```\n"
+    small_md = "```graph\nr: 12\nrow_gap: 42\ncol_step: 110\n1 -> 2 -> 3a, 3b\n3a -> 4a, 4b\n3b -> 4c, 4d\n```\n"
+    scaled_md = "```graph\nscale: 0.75\n1 -> 2 -> 3a, 3b\n3a -> 4a, 4b\n3b -> 4c, 4d\n```\n"
+
+    nb_base = render_markdown(base_md, paper="goodnotes", seed=42)
+    nb_small = render_markdown(small_md, paper="goodnotes", seed=42)
+    nb_scaled = render_markdown(scaled_md, paper="goodnotes", seed=42)
+
+    # Compact default height for 4-row layer: (4-1)*64 + 2*16 + 24 = 248 (well below old 440px)
+    assert nb_base.cursor < 360.0
+    # Smaller explicit directives and scale directive both shrink vertical height further
+    assert nb_small.cursor < nb_base.cursor
+    assert nb_scaled.cursor < nb_base.cursor
+    # Directives must not be turned into extra graph nodes (8 circles + 7 arrows = 15 stroke primitives minimum)
+    assert len(nb_small.pages[0]["strokes"]) == len(nb_base.pages[0]["strokes"])
+
